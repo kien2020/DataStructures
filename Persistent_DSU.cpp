@@ -18,14 +18,28 @@ void setup()
 struct NODE
 {
     int l = 0, r = 0, par, sz;
-} tree[400001 * 20];
+} tree[400000 * 20 + 400000];
 
 struct SEGMENT_TREE
 {
     int sz = 1;
-    inline int Set(int ind, int l, int r, int x, int new_par, int new_sz)
+    inline int Init(int l, int r)
     {
-        if (r < x || x < l)
+        int ind = sz++;
+        if (l == r)
+        {
+            tree[ind].par = l;
+            tree[ind].sz = 1;
+            return ind;
+        }
+        int m = (l + r) >> 1;
+        tree[ind].l = Init(l, m);
+        tree[ind].r = Init(m + 1, r);
+        return ind;
+    }
+    inline int Combine(int ind, int l, int r, int par, int child, int new_par, int new_sz)
+    {
+        if (!(l <= par && par <= r) && !(l <= child && child <= r))
         {
             return ind;
         }
@@ -33,13 +47,19 @@ struct SEGMENT_TREE
         ind = sz++;
         if (l == r)
         {
-            tree[ind].par = new_par;
-            tree[ind].sz = new_sz;
+            if (l == par)
+            {
+                tree[ind].sz = new_sz;
+            }
+            else
+            {
+                tree[ind].par = new_par;
+            }
             return ind;
         }
         int m = (l + r) >> 1;
-        tree[ind].l = Set(tree[ind].l, l, m, x, new_par, new_sz);
-        tree[ind].r = Set(tree[ind].r, m + 1, r, x, new_par, new_sz);
+        tree[ind].l = Combine(tree[ind].l, l, m, par, child, new_par, new_sz);
+        tree[ind].r = Combine(tree[ind].r, m + 1, r, par, child, new_par, new_sz);
         return ind;
     }
     inline array<int, 3> Get(int ind, int l, int r, int x) // node, par, sz
@@ -81,10 +101,7 @@ int main()
     setup();
 
     cin >> n >> q;
-    for (int i = 0; i < n; ++i)
-    {
-        root[0] = st.Set(root[0], 0, n - 1, i, i, 1);
-    }
+    root[0] = st.Init(0, n - 1);
     for (int i = 1, t, u, v, k; i <= q; ++i)
     {
         cin >> t >> k >> u >> v;
@@ -100,8 +117,7 @@ int main()
                 {
                     swap(a, b);
                 }
-                root[i] = st.Set(root[i], 0, n - 1, a[0], a[1], a[2] + b[2]);
-                root[i] = st.Set(root[i], 0, n - 1, b[0], a[0], b[2]);
+                root[i] = st.Combine(root[i], 0, n - 1, a[0], b[0], a[0], a[2] + b[2]);
             }
         }
         else
